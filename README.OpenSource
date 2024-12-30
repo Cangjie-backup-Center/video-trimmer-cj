@@ -1,0 +1,12 @@
+[
+    {
+        "Name": "VideoTrimmer",
+        "License": "Apache License 2.0 ",
+        "License File": "LICENSE",
+        "Version Number": "v1.0.0",
+        "Owner" : "xiafeng@huawei.com",
+        "Upstream URL": "https://github.com/iknow4/Android-Video-Trimmer",
+        "Description": "实现Android上使用ffmpeg进行视频裁剪。"
+    }
+
+]
