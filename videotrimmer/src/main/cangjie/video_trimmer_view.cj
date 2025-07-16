@@ -1,0 +1,631 @@
+/**
+ * Created on 2025/7/15
+ */
+package videotrimmer
+
+import ohos.base.*
+import ohos.component.*
+import ohos.state_manage.*
+import ohos.state_macro_manage.*
+import std.collection.ArrayList
+import ohos.hilog.Hilog
+import ohos.resource_manager.AppResource
+import ohos.multimedia_media.AVPlayer
+import ohos.multimedia_media.AVPlayerCallbackType
+import ohos.multimedia.audio.InterruptMode
+import ohos.multimedia_media.createAVPlayer
+import ohos.multimedia_media.VideoScaleType
+import ohos.multimedia_media.AVPlayerState
+import std.fs.File
+import std.fs.OpenMode
+import std.fs.FSException
+import std.math.ceil
+import ohos.multimedia_media.PlaybackSpeed as MediaPlaybackSpeed
+import ohos.multimedia_media.StateChangeReason
+
+@Component
+public class VideoTrimmerView {
+    @Watch[watchVideoTrimmerOption]
+    @Link
+    var videoTrimmerOption: VideoTrimmerOption
+    @State
+    var scroller: Scroller = Scroller()
+    @Link
+    var videoPlayIcon: AppResource
+    @Link
+    var videoPauseIcon: AppResource
+    @Link
+    var videoThumbHandleIcon: AppResource
+    @State
+    var mRangSeekBarOption: RangSeekBarOption = RangSeekBarOption()
+
+    // 进度条左侧位置
+    var mLeftProgressPos: Float64 = 0.0
+    // 进度条右侧位置
+    var mRightProgressPos: Float64 = 10.0
+    // 红色播放进度条位置
+    var mRedProgressBarPos: Float64 = 0.0
+    // 视频容器父组件高度
+    var mVideoParentHeight: Float64 = 0.0
+    // 视频容器父组件宽度
+    var mVideoParentWidth: Float64 = 0.0
+    // seek bar 宽度
+    var mSeekBarWidth: Float64 = 0.0
+    // seek bar 高度
+    var mSeekBarHeight: Float64 = 0.0
+    // 视频总时长
+    var mDuration: Float64 = 0.0
+    // 是否是restore
+    var isFromRestore: Bool = false
+
+    // 视频播放器
+    private var avPlayer: ?AVPlayer = None
+    // XComponent id
+    private var surfaceID: String = ""
+    // XComponent 控制器
+    private var mXcomponentController: XComponentController = XComponentController()
+    // XComponent 加载状态
+    private var isLoaded: Bool = false
+    // 播放状态记录
+    private var mMediaPlayerStatus: MediaPlayerStatus = MediaPlayerStatus()
+
+    private var startTruncationTime: Float64 = 0.0
+    private var endTruncationTime: Float64 = 0.0
+
+    private var isNext: Bool = true
+    private var fdHead: String = 'fd://'
+    private var fdPath: String = ''
+    private var fd: Int32 = -1
+    private var onReadNext: () -> Unit = { => }
+
+    @State
+    var hintText: String = ""
+    @State
+    var ratio: Float64 = 1.0
+    @State
+    var currentTime: String = "0"
+    @State
+    var durationTimeText: String = "100"
+    @State
+    var setValue: Float64 = 0.0
+    @State
+    var isLoop: Bool = false
+    @State
+    var videoName: String = ''
+    @State
+    var isSpeed: Bool = false
+    @State
+    var descriptionValue: String = ""
+    @State
+    var isBuffering: Bool = false
+    @State
+    var speedTag: Int64 = 1
+    @State
+    var scaleTag: Int64 = 0
+    @State
+    var VIDEO_MAX_TIME: Float64 = 10.0 // 10秒
+    @State
+    var VIDEO_MIN_TIME: Float64 = 3.0 // 最小剪辑时间3s
+    @State
+    var MAX_COUNT_RANGE: Float64 = 10.0 //seekBar的区域内一共有多少张图片
+    @State
+    var THUMB_WIDTH: Float64 = 30.0
+    @State
+    var PAD_LINE_WIDTH: Float64 = 10.0
+
+    @State
+    var isPausePreview: Bool = true
+
+    @State
+    var mVideoThumbOption: VideoThumbOption = VideoThumbOption(videoThumbWidth: 0.0,
+        videoThumbs: ArrayList<ThumbContent>())
+
+    protected override func aboutToAppear(): Unit {
+        VIDEO_MAX_TIME = 10.0 // 最大剪辑10秒
+        VIDEO_MIN_TIME = 3.0 // 最小剪辑时间3s
+        MAX_COUNT_RANGE = 10.0 //seekBar的区域内一共有多少张图片
+        THUMB_WIDTH = 30.0 // 滑动thumb宽度
+        PAD_LINE_WIDTH = 10.0 // 滑动thumb 的 高度padding
+        configUIInfo()
+        isPausePreview = true
+//        waitLoadedInitAVPlayer()
+    }
+
+    protected override func onBackPress(): Bool {
+        // 释放avPlayer
+        return false
+    }
+
+    protected override func aboutToDisappear(): Unit {
+        // 保证页面销毁 如果还有取帧行为应该及时停止该子线程操作
+        //        MP4Parser.stopGetFrame()
+        setOffCallback()
+        if (let Some(player) <- avPlayer) {
+            player.stop()
+            player.release()
+        }
+    }
+
+    func watchVideoTrimmerOption() {
+    	configUIInfo()
+        isPausePreview = true
+        waitLoadedInitAVPlayer()
+    }
+
+    @Builder
+    func videoContent() {
+    	Stack(Alignment.Center) {
+
+    	}.width(100.percent).height(70.percent).backgroundColor(Color.WHITE).onAreaChange({
+            oldValue, newValue =>
+    	})
+    }
+
+    @Builder
+    func userSelectContent() {
+    	Stack() {
+            Column() {
+                Stack(){
+                }.width(100.percent).height(15.percent)
+            }
+    	}.width(100.percent).height(50.percent).backgroundColor(Color.BLUE)
+    }
+
+    @Builder
+    func bottomClickContent() {
+        Flex(FlexParams(justifyContent: FlexAlign.SpaceBetween, alignItems: ItemAlign.Center)) {
+            Text("Cancel").fontColor(Color.WHITE).textAlign(TextAlign.Center).width(80).height(40).onClick({
+                event =>
+                    // TODO: 释放播放器并注销监听
+                    releaseAvPlayer()
+            })
+
+            Text("Finish").fontColor(Color(0xFF669900)).textAlign(TextAlign.Center).width(80).height(40).onClick({
+                event =>
+            })
+        }.width(100.percent).height(50.percent).backgroundColor(Color.GREEN)
+    }
+
+    @Builder
+    func bottomContent() {
+    	Column() {
+            Text("添加一个提示信息变量替换这里").fontColor(Color.WHITE).height(20)
+            userSelectContent()
+            bottomClickContent()
+    	}.alignItems(HorizontalAlign.Center).width(100.percent).height(30.percent).backgroundColor(Color.RED)
+    }
+
+    func build() {
+        Column() {
+            videoContent()
+            bottomContent()
+        }.width(100.percent).height(100.percent).backgroundColor(Color.BLACK)
+    }
+
+    func releaseAvPlayer(): Unit {
+
+    }
+
+    func configUIInfo(): Unit {
+        if (videoTrimmerOption.VIDEO_MAX_TIME > 0.0) {
+            VIDEO_MAX_TIME = videoTrimmerOption.VIDEO_MAX_TIME
+        }
+        if (videoTrimmerOption.VIDEO_MIN_TIME > 0.0) {
+            VIDEO_MIN_TIME = videoTrimmerOption.VIDEO_MIN_TIME
+        }
+        if (videoTrimmerOption.MAX_COUNT_RANGE > 0.0) {
+            MAX_COUNT_RANGE = videoTrimmerOption.MAX_COUNT_RANGE
+        }
+        if (videoTrimmerOption.THUMB_WIDTH > 0.0) {
+            THUMB_WIDTH = videoTrimmerOption.THUMB_WIDTH
+        }
+        if (videoTrimmerOption.PAD_LINE_WIDTH > 0.0) {
+            PAD_LINE_WIDTH = videoTrimmerOption.PAD_LINE_WIDTH
+        }
+
+        // 限制max_count_range的图片最小宽度1vp
+        if (mSeekBarWidth > 0.0) {
+            let maxVp = (mSeekBarWidth - 2.0 * THUMB_WIDTH)
+            if (MAX_COUNT_RANGE > maxVp) {
+                MAX_COUNT_RANGE = maxVp
+            }
+
+            // check 限制最大截取时间不超过 MAX_COUNT_RANGE
+            if (VIDEO_MAX_TIME > MAX_COUNT_RANGE) {
+                VIDEO_MAX_TIME = MAX_COUNT_RANGE
+            }
+        }
+
+        // 滑动条设置
+        if (mVideoParentWidth > 0.0) {
+            let thumbLimitHigh = mVideoParentWidth * 0.15
+            let thumbLimitLow = 6.0
+            if (THUMB_WIDTH > thumbLimitHigh) {
+                THUMB_WIDTH = thumbLimitHigh
+            }
+            if (THUMB_WIDTH < thumbLimitLow) {
+                THUMB_WIDTH = thumbLimitLow
+            }
+        }
+
+        // 滑动条上下边框设置
+        if (mVideoParentHeight > 0.0) {
+            let padLimitHigh = 20.0
+            let padLimitLow = 2.0
+            if (PAD_LINE_WIDTH < padLimitLow) {
+                PAD_LINE_WIDTH = padLimitLow
+            }
+            if (PAD_LINE_WIDTH > padLimitHigh) {
+                PAD_LINE_WIDTH = padLimitHigh
+            }
+        }
+
+        Hilog.error(0, "",
+            "dodo configUIInfo VIDEO_MAX_TIME=${VIDEO_MAX_TIME}  VIDEO_MIN_TIME=${VIDEO_MIN_TIME} MAX_COUNT_RANGE=${MAX_COUNT_RANGE}  THUMB_WIDTH=${THUMB_WIDTH}  PAD_LINE_WIDTH=${PAD_LINE_WIDTH}"
+        )
+    }
+
+    // 设置播放时间上报监听
+    func timeUpdate(): Unit {
+        if (let Some(player) <- avPlayer) {
+
+            func timeUpdataFunction(): Unit{
+                let currentTime: Float64 = Float64(player.currentTime)
+
+            	if (isPausePreview) {
+            		mRedProgressBarPos = (currentTime - startTruncationTime) / (endTruncationTime - startTruncationTime)
+                    if (mRedProgressBarPos < 0.0) {
+                        mRedProgressBarPos = 0.0
+                    }
+                    if (mRedProgressBarPos > 1.0) {
+                        mRedProgressBarPos = 1.0
+                    }
+
+                    mMediaPlayerStatus.isPlaying = true
+                    mMediaPlayerStatus.redLineProgress = mRedProgressBarPos
+            	}
+
+                if (currentTime >= endTruncationTime) {
+                	isPausePreview = true
+                    trimmerPause()
+                    seekTo(Int32(startTruncationTime))
+                    mMediaPlayerStatus.isPlaying = false
+                    mMediaPlayerStatus.redLineProgress = 0.0
+                }
+            }
+
+            player.on(AVPlayerCallbackType.TimeUpdate, DoneCallBack(timeUpdataFunction))
+        }
+    }
+
+    // 设置错误监听
+    func setErrorCallback(): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.on(AVPlayerCallbackType.AVError, ErrorCallBack())
+        }
+    }
+
+    // 注销回调函数接口
+    func setOffCallback(): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.off(AVPlayerCallbackType.VolumeChange)
+            player.off(AVPlayerCallbackType.EndOfStream)
+            player.off(AVPlayerCallbackType.SeekDone)
+            player.off(AVPlayerCallbackType.DurationUpdate)
+            player.off(AVPlayerCallbackType.SpeedDone)
+            player.off(AVPlayerCallbackType.BitrateDone)
+            player.off(AVPlayerCallbackType.BufferingUpdate)
+            player.off(AVPlayerCallbackType.StartRenderFrame)
+            player.off(AVPlayerCallbackType.VideoSizeChange)
+            player.off(AVPlayerCallbackType.AudioInterrupt)
+            player.off(AVPlayerCallbackType.AvailableBitrates)
+            player.off(AVPlayerCallbackType.AVError)
+            player.off(AVPlayerCallbackType.StateChange)
+        }
+    }
+
+    // 设置播放surfaceID，播放音频时无需设置
+    func setSurfaceID(): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.surfaceId = surfaceID
+        }
+    }
+
+    // TODO: 视频信息上报函数 需要用线程 各个方法需要更准确的CallBack方法
+    func setSourceInfo(): Unit {
+        if (let Some(player) <- avPlayer) {
+            // 音量变化回调函数 ----
+            player.on(AVPlayerCallbackType.VolumeChange, DoneCallBack())
+            // 视频播放结束触发回调 ----
+            player.on(AVPlayerCallbackType.EndOfStream, ErrorCallBack())
+            // seek操作回调函数
+            player.on(AVPlayerCallbackType.SeekDone, DoneCallBack())
+            // 视频总时长上报函数
+            player.on(AVPlayerCallbackType.DurationUpdate, DoneCallBack())
+            // 设置倍速播放回调函数
+            player.on(AVPlayerCallbackType.SpeedDone, DoneCallBack())
+            // bitrate设置成功回调函数
+            player.on(AVPlayerCallbackType.BitrateDone, DoneCallBack())
+            // 缓冲上报回调函数
+            player.on(AVPlayerCallbackType.BufferingUpdate, StateChangeCallback())
+            // 首帧上报回调函数 ----
+            player.on(AVPlayerCallbackType.StartRenderFrame, ErrorCallBack())
+            // 视频宽高上报回调函数 ----
+            player.on(AVPlayerCallbackType.VideoSizeChange, StateChangeCallback())
+            // 焦点上报回调函数 ----
+            player.on(AVPlayerCallbackType.AudioInterrupt, DoneCallBack())
+            // HLS上报所有支持的比特率
+            player.on(AVPlayerCallbackType.AvailableBitrates, DoneCallBack())
+        }
+    }
+
+    // 状态机上报回调函数 需要用线程
+    func setStateChangeCallback(): Unit {
+        if (let Some(player) <- avPlayer) {
+            func initializedFunc(): Unit {
+            	if (isNext) {
+            		setSurfaceID()
+                    player.prepare()
+            	}
+            }
+
+            func preparedFunc(): Unit {
+            	player.audioInterruptMode = InterruptMode.INDEPENDENT_MODE
+                videoPrepared()
+                if (isPausePreview) {
+                	trimmerPlay()
+                }
+                isNext = false
+            }
+
+            func completedFunc(): Unit {
+                isPausePreview = true
+                trimmerPause()
+                seekTo(Int32(startTruncationTime))
+                mRedProgressBarPos = 0.0
+                mMediaPlayerStatus.isPlaying = false
+                mMediaPlayerStatus.redLineProgress = mRedProgressBarPos
+            }
+
+            player.on(AVPlayerCallbackType.StateChange, StateChangeCallback(initializedFunc, preparedFunc, completedFunc))
+        }
+    }
+
+    // 创建AVPlayer实例对象
+    func trimmerCreateAVPlayer(): Bool {
+        var ret: Bool = false
+        if (let Some(player) <- avPlayer) {
+            player.release()
+            avPlayer = None
+        }
+
+        avPlayer = createAVPlayer()
+        if (let Some(player) <- avPlayer) {
+            ret = true
+            player.url = fdPath
+        }
+
+        return ret
+    }
+
+    // 播放接口
+    func trimmerPlay(): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.play()
+        }
+    }
+
+    // 暂停接口
+    func trimmerPause(): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.pause()
+        }
+    }
+
+    // 设置速度倍数接口
+    func setSpeed(speedValue: MediaPlaybackSpeed): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.setSpeed(speedValue)
+        }
+    }
+
+    // 设置视频缩放
+    func setScaleType(scaleValue: VideoScaleType): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.videoScaleType = scaleValue
+        }
+    }
+
+    // 获取当前播放时间
+    func getCurrentTime(): Int32 {
+        if (let Some(player) <- avPlayer) {
+            return player.currentTime
+        }
+        return 0
+    }
+
+    // 获取当前播放状态函数
+    func getPlayerState(): AVPlayerState {
+        if (let Some(player) <- avPlayer) {
+            return player.state
+        }
+        return AVPlayerState.AVError
+    }
+
+    // 设置loop
+    func setLoop(loopValue: Bool): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.loop = loopValue
+        }
+    }
+
+    func runNextFunction(nextFunction: () -> Unit): Unit {
+        if (isLoaded) {
+        	onReadNext = nextFunction
+        } else {
+            nextFunction()
+        }
+    }
+
+    func waitLoadedInitAVPlayer(): Unit {
+        runNextFunction(initAVPlayer)
+    }
+
+    // 初始化播放器
+    func initAVPlayer(): Unit {
+        try {
+//        	var file: File = File(videoTrimmerOption.srcFilePath, OpenMode.Read)
+            surfaceID = mXcomponentController.getXComponentSurfaceId()
+            trimmerCreateAVPlayer()
+            setStateChangeCallback()
+            setErrorCallback()
+            timeUpdate()
+            setSourceInfo()
+        } catch (e: FSException) {
+        	// 如果以只读方式打开文件但文件不存在、文件的父目录不存在或其他原因导致无法打开文件
+        } catch (e: IllegalArgumentException) {
+            // 如果 path 为空路径或者 path 路径中包含空字符，则抛出异常
+        }
+    }
+
+    func videoPrepared(): Unit {
+        if (let Some(player) <- avPlayer) {
+            hintText = ""  // this.getFormatString($r('app.string.trim_view_hint'), `${this.VIDEO_MAX_TIME}`)
+            ratio = Float64(player.width) / Float64(player.height)
+
+            mDuration = Float64(player.duration)
+
+            startTruncationTime = 0.0
+            endTruncationTime = min(VIDEO_MAX_TIME * 1000.0, mDuration)
+
+            if (getRestoreState()) {
+            	seekTo(Int32(mRedProgressBarPos))
+            } else {
+                setRestoreState(false)
+                seekTo(Int32(mRedProgressBarPos))
+            }
+
+            initList()
+            initRangeSeekBarView()
+        }
+    }
+
+    func initList(): Unit {
+        var videoThumbs: ArrayList<ThumbContent> = ArrayList<ThumbContent>()
+        for (i in 0..Int64(mDuration): 1000) {
+            var tmp = ThumbContent()
+            tmp.frameBackground = videoTrimmerOption.frameBackground
+            tmp.framePlaceholder = videoTrimmerOption.framePlaceholder
+            videoThumbs.add(tmp)
+        }
+        var firstLoadMax = MAX_COUNT_RANGE
+        var mDurationTmp = mDuration/1000.0
+        if (mDurationTmp < MAX_COUNT_RANGE) {
+        	firstLoadMax = ceil(mDurationTmp)
+        }
+
+        // TODO: 从MP4Parser库中获取关键帧，存放到对应的ThumbContent中
+    }
+
+    func updateList(videoThumbs: ArrayList<ThumbContent>): Unit {
+        mVideoThumbOption.videoThumbWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
+        mVideoThumbOption.videoThumbs = videoThumbs
+    }
+
+    func initRangeSeekBarView(): Unit {
+        var tmpOption: RangSeekBarOption = RangSeekBarOption()
+        tmpOption.mLeftProgressPos = 0.0
+        tmpOption.mRightProgressPos = mDuration
+        tmpOption.mMinShootTime = VIDEO_MIN_TIME
+        tmpOption.mMaxShootTime = VIDEO_MAX_TIME
+        tmpOption.mMaxCountRange = MAX_COUNT_RANGE
+        tmpOption.mThumbWidth = THUMB_WIDTH
+        tmpOption.mPaddingTopBottom = PAD_LINE_WIDTH
+        mRangSeekBarOption = tmpOption
+    }
+
+    func setRestoreState(fromRestore: Bool): Unit {
+        isFromRestore = fromRestore
+    }
+
+    func getRestoreState(): Bool {
+        return isFromRestore
+    }
+
+    func seekTo(timeMs: Int32): Unit {
+        if (let Some(player) <- avPlayer) {
+            player.seek(timeMs)
+        }
+    }
+
+    func getFormatString(res: AppResource, instead: String): Unit {
+        if (let Some(player) <- avPlayer) {
+
+        }
+    }
+
+    func videoClip(): Unit {
+        // TODO: 调用MP4Parser的剪切方法
+    }
+
+    func showThumbText(time: Float64): String {
+    	return TimeUtils.msToHHMMSS(time)
+    }
+}
+
+// -----------------------------------------------------------
+// AVPlayerCallbackType.BitrateDone
+// AVPlayerCallbackType.SeekDone
+// AVPlayerCallbackType.SpeedDone
+// AVPlayerCallbackType.TimeUpdate
+// AVPlayerCallbackType.DurationUpdate
+class DoneCallBack <: Callback1Argument<Int32> {
+    var timeUpdataFunc: () -> Unit = { => }
+
+	public init() {}
+    public init(timeUpdataFunction: () -> Unit) {
+        timeUpdataFunc = timeUpdataFunction
+    }
+
+    public override func invoke(doneTime: Int32): Unit {
+        timeUpdataFunc()
+    }
+}
+
+// AVPlayerCallbackType.AVError
+class ErrorCallBack <: Callback0Argument {
+	public init() {}
+    public override func invoke(): Unit {
+    }
+}
+
+// AVPlayerCallbackType.StateChange
+class StateChangeCallback <: Callback2Argument<AVPlayerState, StateChangeReason> {
+    var initializedFunc: () -> Unit = { => }
+    var preparedFunc: () -> Unit = { => }
+    var completedFunc: () -> Unit = { => }
+
+    public init(){}
+
+	public init(initializedFunc: () -> Unit, preparedFunc: () -> Unit, completedFunc: () -> Unit) {
+        this.initializedFunc = initializedFunc
+        this.preparedFunc = preparedFunc
+        this.completedFunc = completedFunc
+	}
+
+    public override func invoke(state: AVPlayerState, reason: StateChangeReason): Unit {
+        match (state) {
+            case AVPlayerState.Idle => ()
+            case AVPlayerState.Initialized => initializedFunc()
+            case AVPlayerState.Prepared => preparedFunc()
+            case AVPlayerState.Playing => ()
+            case AVPlayerState.Paused => ()
+            case AVPlayerState.Completed => completedFunc()
+            case AVPlayerState.Stopped => ()
+            case AVPlayerState.Released => ()
+            case AVPlayerState.AVError => ()
+            case _ => ()
+        }
+
+    }
+}
