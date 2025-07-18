@@ -6,7 +6,7 @@
   "author": "",
   "license": "",
   "dependencies": {
-    "floatingmenu4cj": "file:../floatingmenu4cj"
+    "videotrimmer": "file:../videotrimmer"
   }
 }
 
