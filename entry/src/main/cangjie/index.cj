@@ -25,9 +25,9 @@ import stdx.encoding.json.*
 class EntryView {
     var dialogController: CustomDialogController = CustomDialogController(CustomDialogControllerOptions(builder: MyDialog()))
 
-    var videoPlay: AppResource = @r(app.media.startIcon)
-    var videoPause: AppResource = @r(app.media.startIcon)
-    var videoThumbHandle: AppResource = @r(app.media.startIcon)
+    var videoPlay: AppResource = @r(app.media.ic_video_pause_black)
+    var videoPause: AppResource = @r(app.media.ic_video_play_black)
+    var videoThumbHandle: AppResource = @r(app.media.ic_video_thumb_handle)
 
     // 最大剪辑时长
     var maxTime: String = "10.0"
@@ -50,8 +50,8 @@ class EntryView {
 
     }
 
-    @State
-    var message: String = "Hello Cangjie"
+//    @State
+//    var message: String = "Hello Cangjie"
     func build() {
         Column() {
             Column() {
@@ -132,6 +132,7 @@ class EntryView {
 
             Button("设置完成，进入视频剪辑界面").width(100.percent).height(40).margin(5).padding(5).onClick({
                 =>
+
                     var paramMap: HashMap<String, JsonValue> = HashMap<String, JsonValue>()
                     paramMap.add("maxTime", JsonValue.fromStr(maxTime))
                     paramMap.add("minTime", JsonValue.fromStr(minTime))
@@ -145,7 +146,5 @@ class EntryView {
 
         }.width(100.percent).height(100.percent)
     }
-
-
 }
 

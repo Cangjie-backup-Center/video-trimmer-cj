@@ -1,11 +1,11 @@
 {
-  "name": "videotrimmer",
+  "name": "@cangjie-tpc/videotrimmer",
   "version": "1.0.0",
   "description": "Please describe the basic information.",
   "main": "",
-  "author": "",
-  "types": "./Index.d.ets",
+  "author": "cangjie-tpc",
   "license": "Apache-2.0",
   "dependencies": {
+    '@cangjie-tpc/mp4parser': "file:./har/mp4parser.har"
   }
 }

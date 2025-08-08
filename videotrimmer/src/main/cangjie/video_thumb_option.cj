@@ -6,17 +6,17 @@ package videotrimmer
 import std.collection.ArrayList
 import ohos.image.PixelMap
 import ohos.base.Color
+import ohos.state_manage.*
+import ohos.state_macro_manage.*
 
+@Observed
 public class VideoThumbOption {
-    var videoThumbs: ArrayList<ThumbContent>
+    @Publish
+    var videoThumbs: ObservedArrayList<ThumbContent>
+     @Publish
     var videoThumbWidth: Float64
 
-    public init(videoThumbs!: ArrayList<ThumbContent> = ArrayList<ThumbContent>(), videoThumbWidth!: Float64 = 30.0) {
-        this.videoThumbs = videoThumbs
-        this.videoThumbWidth = videoThumbWidth
-    }
-
-    public func getVideoThumbs(): ArrayList<ThumbContent> {
+    public func getVideoThumbs(): ObservedArrayList<ThumbContent> {
     	return videoThumbs
     }
 
@@ -25,17 +25,14 @@ public class VideoThumbOption {
     }
 }
 
-public struct ThumbContent {
+@Observed
+public class ThumbContent {
+    @Publish
     var framePlaceholder: Option<PixelMap>
+    @Publish
     var frameBackground: Color
+    @Publish
     var pixelMap: Option<PixelMap>
-
-    public init(framePlaceholder!: Option<PixelMap> = Option.None, frameBackground!: Color = Color.BLACK,
-        pixelMap!: Option<PixelMap> = Option.None) {
-        this.framePlaceholder = framePlaceholder
-        this.frameBackground = frameBackground
-        this.pixelMap = pixelMap
-    }
 
     public func getFramePlaceholder(): Option<PixelMap> {
     	return framePlaceholder

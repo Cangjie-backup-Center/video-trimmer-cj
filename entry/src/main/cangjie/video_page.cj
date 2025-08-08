@@ -1,5 +1,5 @@
-/**
- * Created on 2025/7/21
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
  */
 package ohos_app_cangjie_entry
 
@@ -7,26 +7,22 @@ import ohos.base.*
 import ohos.component.*
 import ohos.state_manage.*
 import ohos.state_macro_manage.*
-
 import ohos.image.PixelMap
-
-
 import videotrimmer.*
 import ohos.router.Router
 import ohos.hilog.Hilog
 import ohos.resource_manager.*
 import stdx.encoding.json.*
 import std.convert.*
-
+import ohos.prompt_action.PromptAction
 
 @Entry
 @Component
 class VideoPageView {
     var dialogController: CustomDialogController = CustomDialogController(CustomDialogControllerOptions(builder: MyDialog()))
-
-    var videoPlay: AppResource = @r(app.media.startIcon)
-    var videoPause: AppResource = @r(app.media.startIcon)
-    var videoThumbHandle: AppResource = @r(app.media.startIcon)
+    var videoPlay: AppResource = @r(app.media.ic_video_pause_black)
+    var videoPause: AppResource = @r(app.media.ic_video_play_black)
+    var videoThumbHandle: AppResource = @r(app.media.ic_video_thumb_handle)
 
     // 最大剪辑时长
     var maxTime: Float64 = 0.0
@@ -37,7 +33,7 @@ class VideoPageView {
 
     // 缩略图宽度
     var thumbWidth: Float64 = 0.0
-    // ?
+    // 上下缩略图边界广度
     var padWidth: Float64 = 0.0
     // 帧背景颜色
     var frameBackground: Color = Color.BLACK
@@ -65,8 +61,7 @@ class VideoPageView {
         updateOptions()
     }
 
-    protected override func aboutToDisappear() {
-
+    protected override func aboutToDisappear(): Unit {
     }
 
     @State
@@ -74,7 +69,7 @@ class VideoPageView {
     func build() {
         Column {
             if (aboutToAppearOver) {
-                VideoTrimmerView(videoTrimmerOption: videoTrimmerOption, videoPlayIcon: videoPlay, videoPauseIcon: videoPause, videoThumbHandleIcon: videoThumbHandle)
+                VideoTrimmerView(videoTrimmerOption: videoTrimmerOption,globalContext: getGlobalAbilityContext() , videoPlayIcon: videoPlay, videoPauseIcon: videoPause, videoThumbHandleIcon: videoThumbHandle)
             } else {
             }
         }.width(100.percent).height(100.percent)
@@ -82,6 +77,9 @@ class VideoPageView {
 
     func updateOptions(): Unit {
     	var tempOption: VideoTrimmerOption = VideoTrimmerOption()
+
+        tempOption.srcFilePath = "/data/storage/el2/base/haps/entry/files/input.mp4"
+
         // 5个监听方法赋值
         tempOption.onStartTrim = onStartTrim
         tempOption.onFinishTrim = onFinishTrim
@@ -97,7 +95,6 @@ class VideoPageView {
         tempOption.PAD_LINE_WIDTH = padWidth
         tempOption.frameBackground = frameBackground
         if (isUsePlaceholder) {
-            // TODO:本地图片通过 imageSource 生成一张 pixelmap，赋值给占位图
         	tempOption.framePlaceholder = framePlaceholder
         } else {
         	tempOption.framePlaceholder = None
@@ -122,8 +119,7 @@ class VideoPageView {
         	outPath = trimPath
         }
         dialogController.close()
-        // TODO: 返回上一界面，并把裁剪生成的文件位置信息传递过去
-//        router.back({ url: 'pages/Index', params: { outFile: this.outPath } })
+        PromptAction.showToast(message: "裁剪成功 path = ${outPath}")
     }
 
     func onCancel() {
