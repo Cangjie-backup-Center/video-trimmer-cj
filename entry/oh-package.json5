@@ -6,7 +6,7 @@
   "author": "",
   "license": "",
   "dependencies": {
-    "videotrimmer": "file:../videotrimmer"
+    "@cangjie-tpc/videotrimmer": "file:../videotrimmer"
   }
 }
 

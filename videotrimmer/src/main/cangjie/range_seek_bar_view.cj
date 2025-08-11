@@ -28,8 +28,8 @@ public class RangeSeekBarView {
     @State
     var mediaIsPlaying: Bool = false
 
-    @State
-    var scroller: Scroller = Scroller()
+    @Link
+    var scroller: Scroller
 
     // 可滑动组件的整体宽高 单位px
     @State
@@ -126,14 +126,14 @@ public class RangeSeekBarView {
     func watchMediaPlayerStatus() {
     	showRedProgress = mMediaPlayerStatus.isPlaying
         touchEnable = !mMediaPlayerStatus.isPlaying
-        redLinePosition = Position(leftThumbRect[2] + transparentWidth + mMediaPlayerStatus.redLineProgress, topPaddingWidth)
+        redLinePosition = Position(leftThumbRect[2] + transparentWidth * mMediaPlayerStatus.redLineProgress, topPaddingWidth)
     }
 
     func build() {
         Column() {
             Stack() {
                 Text(leftText)
-                    .width(leftTextWidth.px)
+                    .width(leftTextWidth)
                     .height(100.percent)
                     .textAlign(TextAlign.Start)
                     .fontColor(Color.WHITE)
@@ -141,7 +141,7 @@ public class RangeSeekBarView {
                     .position(x: leftTextPosition.x, y: leftTextPosition.y)
 
                 Text(rightText)
-                    .width(rightTextWidth.px)
+                    .width(rightTextWidth)
                     .height(100.percent)
                     .textAlign(TextAlign.End)
                     .fontColor(Color.WHITE)
@@ -166,7 +166,7 @@ public class RangeSeekBarView {
                 Stack() {
 
                 }
-                    .width(1.px)
+                    .width(1)
                     .height(seekCompHeight - topPaddingWidth - bottomPaddingWidth)
                     .backgroundColor(Color.RED)
                     .position(x: redLinePosition.x, y: redLinePosition.y)
@@ -184,7 +184,7 @@ public class RangeSeekBarView {
 
                     Image(thumbHandleIcon)
                         .objectFit(ImageFit.Fill)
-                        .width(rightTextWidth)
+                        .width(rightThumbWidth)
                         .height(100.percent)
                         .position(x: rightThumbPosition.x, y: rightThumbPosition.y)
             }
@@ -241,7 +241,7 @@ public class RangeSeekBarView {
                     SwipeGesture(direction: SwipeDirection.Horizontal).onAction({
                         event: GestureEvent =>
                             speed = event.speed
-                            scrollFling(speed) // flinger效果暂时做不了,因为回调需要范围
+                            //scrollFling(speed) // flinger效果暂时做不了,因为回调需要范围
                     })
                 )
     }
@@ -286,7 +286,7 @@ public class RangeSeekBarView {
         rightThumbRect = [leftThumbRect[2] + right2LeftDistance, 0.0,
             leftThumbRect[2] + right2LeftDistance + rightThumbWidth, componentMaxHeight]
         rightThumbPosition = Position(Float64(rightThumbRect[0]), Float64(rightThumbRect[1]))
-        rightTextPosition = Position(Float64(rightThumbRect[2]), Float64(rightThumbRect[1]))
+        rightTextPosition = Position(Float64(rightThumbRect[2])-this.rightTextWidth, Float64(rightThumbRect[1]))
 
         seekCompWidth = componentMaxWidth
         middenPosition = Position(Float64(leftThumbRect[2]), Float64(leftThumbRect[1]))
