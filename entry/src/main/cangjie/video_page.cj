@@ -42,7 +42,7 @@ class VideoPageView {
     // 帧占位
     var framePlaceholder: ?PixelMap = None
     // 源文件路径
-    var filePath: String = ""
+    var filePath: String = "/data/storage/el2/base/haps/entry/files/input.mp4"
     // 裁剪后生成的文件路径
     var outPath: String = ""
 
@@ -77,9 +77,6 @@ class VideoPageView {
 
     func updateOptions(): Unit {
     	var tempOption: VideoTrimmerOption = VideoTrimmerOption()
-
-        tempOption.srcFilePath = "/data/storage/el2/base/haps/entry/files/input.mp4"
-
         // 5个监听方法赋值
         tempOption.onStartTrim = onStartTrim
         tempOption.onFinishTrim = onFinishTrim

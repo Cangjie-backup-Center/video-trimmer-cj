@@ -20,7 +20,8 @@ public class RangSeekBarOption {
     public var mThumbWidth: Float64 = 30.0
     public var mPaddingTopBottom: Float64 = 10.0
 
-    public init(leftProgressPos:Float64,rightProgressPos:Float64,minShootTime:Float64,maxShootTime:Float64,maxCountRange:Float64,thumbWidth:Float64,paddingTopBottom:Float64){
+    public init(leftProgressPos: Float64, rightProgressPos: Float64, minShootTime: Float64, maxShootTime: Float64,
+        maxCountRange: Float64, thumbWidth: Float64, paddingTopBottom: Float64) {
         this.mLeftProgressPos = leftProgressPos
         this.mRightProgressPos = rightProgressPos
         this.mMinShootTime = minShootTime
@@ -45,5 +46,3 @@ public interface RangSeekBarListener {
     func onRangeSeekBarValuesChanged(minValue: Float64, maxValue: Float64): Unit
     func onRangeSeekBarScrollChanged(startPosition: Float64, endPosition: Float64): Unit
 }
-
-

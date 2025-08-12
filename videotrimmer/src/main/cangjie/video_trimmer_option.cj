@@ -31,18 +31,17 @@ public class VideoTrimmerOption {
     public var frameBackground: Color = Color.BLACK
 
     // 开始获取帧数据时调用
-    public var onStartLoad: () -> Unit = { => }
+    public var onStartLoad: () -> Unit = {=>}
     // 帧数据获取完成时调用
-    public var onFinishLoad: () -> Unit = { => }
+    public var onFinishLoad: () -> Unit = {=>}
 
     // 开始裁剪时调用
-    public var onStartTrim: () -> Unit = { => }
+    public var onStartTrim: () -> Unit = {=>}
     // 裁剪结束时调用, isSuccess表示是否成功, 成功时path路径可用, 失败时path路径为空
-    public var onFinishTrim: (Bool, String) -> Unit = { isSuccess, trimPath => }
+    public var onFinishTrim: (Bool, String) -> Unit = {isSuccess, trimPath =>}
     // 用户取消时调用
-    public var onCancel: () -> Unit = { => }
+    public var onCancel: () -> Unit = {=>}
 
     public init() {
-    	
     }
 }

@@ -12,7 +12,7 @@
 
 ## 介绍
 
-video-trimmer-cj是一个提供视频剪辑能力的三方库。
+video-trimmer-cj是一个提供对mp4、avi、mkv、wmv格式视频剪辑能力的三方库。
 
 ### 效果展示
 
