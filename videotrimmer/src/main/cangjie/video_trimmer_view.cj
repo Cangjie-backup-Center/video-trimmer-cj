@@ -140,17 +140,15 @@ public class VideoTrimmerView {
     var isPausePreview: Bool = true
 
     @State
-    var mVideoThumbOption: VideoThumbOption = VideoThumbOption(videoThumbWidth: 0.0,
-        videoThumbs: ObservedArrayList<ThumbContent>())
+    var mWidth: Float64 = 0.0
+    @State
+    var mListData: ThumbContentDataSource = ThumbContentDataSource(ObservedArrayList<ThumbContent>())
 
     private var isTrimming: Bool = false
     var videoThumbWidth: Int32 = 0
     var videoThumbHeight: Int32 = 0
     var px2vpValue: Float64 = 0.0
     var seekBarCallBack: Option<SeekBarCallBackImpl> = Option<SeekBarCallBackImpl>.None
-    var globalContext: Option<AbilityContext> = Option<AbilityContext>.None
-    @State
-    var editedImage: ?PixelMap = Option<PixelMap>.None
 
     protected override func aboutToAppear(): Unit {
         var value = 1.vp
@@ -182,9 +180,7 @@ public class VideoTrimmerView {
     }
 
     func releasePixelMap() {
-        let arraylist = mVideoThumbOption
-            .videoThumbs
-            .get()
+        let arraylist = mListData.data_.get()
         for (i in 0..arraylist.size) {
             if (let Some(j) <- arraylist.get(i)) {
                 if (let Some(k) <- j.pixelMap) {
@@ -259,7 +255,7 @@ public class VideoTrimmerView {
                     .width(100.percent)
                     .height(15.percent)
                 Stack() {
-                    VideoThumbListView(scroller: scroller, thumbOption: mVideoThumbOption)
+                    VideoThumbListView(scroller: scroller, width: mWidth, listdata: mListData)
                 }
                     .width(100.percent)
                     .height(85.percent)
@@ -363,9 +359,7 @@ public class VideoTrimmerView {
                             .now()
                             .toUnixTimeStamp()
                             .toNanoseconds()
-                        let outFilePath = globalContext
-                            .getOrThrow()
-                            .filesDir + "/" + sjc.toString() + ".mp4"
+                        let outFilePath = "/data/storage/el2/base/haps/entry/files/" + sjc.toString() + ".mp4"
                         var parser = MP4Parser()
                         let res = parser.videoClip(sTime, eTime, srcFilePath, outFilePath)
                         isTrimming = false
@@ -747,13 +741,12 @@ public class VideoTrimmerView {
     }
 
     func initList(): Unit {
-        var videoThumbs: ObservedArrayList<ThumbContent> = ObservedArrayList<ThumbContent>()
         for (i in 0..Int64(mDuration) : 1000) {
             var tmp = ThumbContent(framePlaceholder: Option<PixelMap>.None, frameBackground: Color.BLACK,
                 pixelMap: Option<PixelMap>.None)
             tmp.frameBackground = videoTrimmerOption.frameBackground
             tmp.framePlaceholder = videoTrimmerOption.framePlaceholder
-            videoThumbs.append(tmp)
+            mListData.pushData(tmp)
         }
         var firstLoadMax = MAX_COUNT_RANGE
         var mDurationTmp = mDuration / 1000.0
@@ -763,7 +756,7 @@ public class VideoTrimmerView {
         // 从MP4Parser库中获取关键帧，存放到对应的ThumbContent中
         var parser = MP4Parser()
         videoTrimmerOption.onStartLoad()
-        updateList(videoThumbs)
+        updateList()
         for (count in 0..Int64(firstLoadMax)) {
             videoThumbWidth = Int32(((mSeekBarWidth - 2.0 * THUMB_WIDTH) / firstLoadMax) * px2vpValue)
             videoThumbHeight = Int32(mSeekBarHeight * px2vpValue)
@@ -771,9 +764,7 @@ public class VideoTrimmerView {
                 .now()
                 .toUnixTimeStamp()
                 .toNanoseconds()
-            let outFilePathjpg = globalContext
-                .getOrThrow()
-                .filesDir + "/" + sjc.toString() + "_" + count.toString() + ".jpg"
+            let outFilePathjpg = "/data/storage/el2/base/haps/entry/files/" + sjc.toString() + "_" + count.toString() + ".jpg"
             let executionResult = parser.getFrameAtTime(TimeUtils.msToHHMMSS(Float64(count * 1000)),
                 FrameOption.OPTION_CLOSEST, videoTrimmerOption.srcFilePath, outFilePathjpg)
             if (executionResult == 1) {
@@ -793,7 +784,7 @@ public class VideoTrimmerView {
                 )
                 let pixmap = imageSource.createPixelMap(options: decodingOptions)
                 imageSource.release()
-                updateList2(videoThumbs, count, pixmap)
+                updateList2(count, pixmap)
                 if (count == Int64(firstLoadMax) - 1) {
                     videoTrimmerOption.onFinishLoad()
                 }
@@ -803,17 +794,17 @@ public class VideoTrimmerView {
         }
     }
 
-    func updateList(videoThumbs: ObservedArrayList<ThumbContent>): Unit {
+    func updateList(): Unit {
         launch {
-            mVideoThumbOption.videoThumbWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
-            mVideoThumbOption.videoThumbs = videoThumbs
+            mWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
         }
     }
 
-    func updateList2(videoThumbs: ObservedArrayList<ThumbContent>, count: Int64, pixmap: PixelMap): Unit {
+    func updateList2(count: Int64, pixelMap: PixelMap): Unit {
         launch {
-            videoThumbs[count].pixelMap = pixmap
-            mVideoThumbOption.videoThumbWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
+            mListData.data_[count].pixelMap = pixelMap
+            mListData.notifyDataChange(count)
+            mWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
         }
     }
 
@@ -855,14 +846,13 @@ public class VideoTrimmerView {
 
     public func onRangeSeekBarScrollChanged(startPos: Float64, endPos: Float64): Unit {
         spawn {
-            let videoThumbs = mVideoThumbOption.videoThumbs
-            if (videoThumbs.size == 0) {
+            if (mListData.data_.size == 0) {
                 for (i in 0..Int64(mDuration) : 1000) {
                     let temp = ThumbContent(framePlaceholder: Option<PixelMap>.None, frameBackground: Color.BLACK,
                         pixelMap: Option<PixelMap>.None)
                     temp.framePlaceholder = videoTrimmerOption.framePlaceholder
                     temp.frameBackground = videoTrimmerOption.frameBackground
-                    videoThumbs.append(temp)
+                    mListData.pushData(temp)
                 }
             }
 
@@ -870,7 +860,7 @@ public class VideoTrimmerView {
             var startPosTime = Int64(startPos)
             var endPosTime = Int64(endPos)
             for (i in startPosTime..(endPosTime + 1)) {
-                if (i < videoThumbs.size && videoThumbs[i]
+                if (i < mListData.data_.size && mListData.data_[i]
                     .pixelMap
                     .isNone()) {
                     reqStartPos = i
@@ -889,9 +879,7 @@ public class VideoTrimmerView {
                         .now()
                         .toUnixTimeStamp()
                         .toNanoseconds()
-                    let outFilePathjpg = globalContext
-                        .getOrThrow()
-                        .filesDir + "/" + sjc.toString() + "_" + count.toString() + ".jpg"
+                    let outFilePathjpg = "/data/storage/el2/base/haps/entry/files/" + sjc.toString() + "_" + count.toString() + ".jpg"
                     let executionResult = parser.getFrameAtTime(
                         TimeUtils.msToHHMMSS(Float64((reqStartPos + count) * 1000)), FrameOption.OPTION_CLOSEST,
                         videoTrimmerOption.srcFilePath, outFilePathjpg)
@@ -912,7 +900,7 @@ public class VideoTrimmerView {
                         )
                         let pixmap = imageSource.createPixelMap(options: decodingOptions)
                         imageSource.release()
-                        updateList2(videoThumbs, reqStartPos + count, pixmap)
+                        updateList2(reqStartPos + count, pixmap)
                         if (count == Int64(reqCount) - 1) {
                             videoTrimmerOption.onFinishLoad()
                         }

@@ -148,11 +148,7 @@ import stdx.encoding.json.*
 @Component
 class EntryView {
     var dialogController: CustomDialogController = CustomDialogController(CustomDialogControllerOptions(builder: MyDialog()))
-
-    var videoPlay: AppResource = @r(app.media.startIcon)
-    var videoPause: AppResource = @r(app.media.startIcon)
-    var videoThumbHandle: AppResource = @r(app.media.startIcon)
-
+    
     // 最大剪辑时长
     var maxTime: String = "10.0"
     // 最小剪辑时长
@@ -314,7 +310,7 @@ class VideoPageView {
     // 帧占位
     var framePlaceholder: ?PixelMap = None
     // 源文件路径
-    var filePath: String = ""
+    var filePath: String = "/data/storage/el2/base/haps/entry/files/input.mp4"
     // 裁剪后生成的文件路径
     var outPath: String = ""
 
@@ -341,7 +337,7 @@ class VideoPageView {
     func build() {
         Column {
             if (aboutToAppearOver) {
-                VideoTrimmerView(videoTrimmerOption: videoTrimmerOption,globalContext: getGlobalAbilityContext() , videoPlayIcon: videoPlay, videoPauseIcon: videoPause, videoThumbHandleIcon: videoThumbHandle)
+                VideoTrimmerView(videoTrimmerOption: videoTrimmerOption, videoPlayIcon: videoPlay, videoPauseIcon: videoPause, videoThumbHandleIcon: videoThumbHandle)
             } else {
             }
         }.width(100.percent).height(100.percent)

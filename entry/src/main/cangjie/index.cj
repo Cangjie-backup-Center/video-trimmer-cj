@@ -25,10 +25,6 @@ import stdx.encoding.json.*
 class EntryView {
     var dialogController: CustomDialogController = CustomDialogController(CustomDialogControllerOptions(builder: MyDialog()))
 
-    var videoPlay: AppResource = @r(app.media.ic_video_pause_black)
-    var videoPause: AppResource = @r(app.media.ic_video_play_black)
-    var videoThumbHandle: AppResource = @r(app.media.ic_video_thumb_handle)
-
     // 最大剪辑时长
     var maxTime: String = "10.0"
     // 最小剪辑时长
