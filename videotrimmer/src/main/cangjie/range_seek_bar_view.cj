@@ -124,9 +124,10 @@ public class RangeSeekBarView {
     }
 
     func watchMediaPlayerStatus() {
-    	showRedProgress = mMediaPlayerStatus.isPlaying
+        showRedProgress = mMediaPlayerStatus.isPlaying
         touchEnable = !mMediaPlayerStatus.isPlaying
-        redLinePosition = Position(leftThumbRect[2] + transparentWidth * mMediaPlayerStatus.redLineProgress, topPaddingWidth)
+        redLinePosition = Position(leftThumbRect[2] + transparentWidth * mMediaPlayerStatus.redLineProgress,
+            topPaddingWidth)
     }
 
     func build() {
@@ -147,16 +148,24 @@ public class RangeSeekBarView {
                     .fontColor(Color.WHITE)
                     .fontSize(12)
                     .position(x: rightTextPosition.x, y: rightTextPosition.y)
-            }.width(seekCompWidth).height(15.percent)
+            }
+                .width(seekCompWidth)
+                .height(15.percent)
 
             Stack() {
                 Flex(FlexParams(direction: FlexDirection.Column, justifyContent: FlexAlign.SpaceBetween)) {
                     Row() {
-
-                    }.width(100.percent).height(topPaddingWidth).backgroundColor(Color.WHITE)
+                        
+                    }
+                        .width(100.percent)
+                        .height(topPaddingWidth)
+                        .backgroundColor(Color.WHITE)
                     Row() {
-
-                    }.width(100.percent).height(bottomPaddingWidth).backgroundColor(Color.WHITE)
+                        
+                    }
+                        .width(100.percent)
+                        .height(bottomPaddingWidth)
+                        .backgroundColor(Color.WHITE)
                 }
                     .width(transparentWidth)
                     .height(100.percent)
@@ -164,7 +173,7 @@ public class RangeSeekBarView {
                     .position(x: middenPosition.x, y: middenPosition.y)
 
                 Stack() {
-
+                    
                 }
                     .width(1)
                     .height(seekCompHeight - topPaddingWidth - bottomPaddingWidth)
@@ -176,17 +185,17 @@ public class RangeSeekBarView {
                         Visibility.None
                     })
 
-                    Image(thumbHandleIcon)
-                        .objectFit(ImageFit.Fill)
-                        .width(leftThumbWidth)
-                        .height(100.percent)
-                        .position(x: leftThumbPosition.x, y: leftThumbPosition.y)
+                Image(thumbHandleIcon)
+                    .objectFit(ImageFit.Fill)
+                    .width(leftThumbWidth)
+                    .height(100.percent)
+                    .position(x: leftThumbPosition.x, y: leftThumbPosition.y)
 
-                    Image(thumbHandleIcon)
-                        .objectFit(ImageFit.Fill)
-                        .width(rightThumbWidth)
-                        .height(100.percent)
-                        .position(x: rightThumbPosition.x, y: rightThumbPosition.y)
+                Image(thumbHandleIcon)
+                    .objectFit(ImageFit.Fill)
+                    .width(rightThumbWidth)
+                    .height(100.percent)
+                    .position(x: rightThumbPosition.x, y: rightThumbPosition.y)
             }
                 .width(seekCompWidth)
                 .height(85.percent)
@@ -206,44 +215,52 @@ public class RangeSeekBarView {
                 }
             )
             .parallelGesture(
-                PanGesture(panOption).onActionStart({
-                    event: GestureEvent =>
-                        if (touchInThumb(event)) {
-                        	if (touchInLeftThumb(event)) {
-                        		touchStatus = TOUCH_LEFT_THUMB
-                        	} else if (touchInRightThumb(event)) {
-                        		touchStatus = TOUCH_RIGHT_THUMB
-                        	}
-                        }
+                PanGesture(panOption)
+                    .onActionStart(
+                        {
+                            event: GestureEvent =>
+                            if (touchInThumb(event)) {
+                                if (touchInLeftThumb(event)) {
+                                    touchStatus = TOUCH_LEFT_THUMB
+                                } else if (touchInRightThumb(event)) {
+                                    touchStatus = TOUCH_RIGHT_THUMB
+                                }
+                            }
 
-                        touchXOld = event.offsetX
-                }).onActionUpdate({
-                    event: GestureEvent =>
-                        let touchXNew = event.offsetX
-                        let deltax = touchXNew - touchXOld
-                        if (touchStatus == TOUCH_LEFT_THUMB) {
-                        	leftThumbUpdate(deltax)
-                        } else if (touchStatus == TOUCH_RIGHT_THUMB) {
-                            rightThumbUpdate(deltax)
-                        } else if (touchStatus == TOUCH_HOR_SCROLL) {
-                            scrollUpdate(deltax)
+                            touchXOld = event.offsetX
                         }
+                    )
+                    .onActionUpdate(
+                        {
+                            event: GestureEvent =>
+                            let touchXNew = event.offsetX
+                            let deltax = touchXNew - touchXOld
+                            if (touchStatus == TOUCH_LEFT_THUMB) {
+                                leftThumbUpdate(deltax)
+                            } else if (touchStatus == TOUCH_RIGHT_THUMB) {
+                                rightThumbUpdate(deltax)
+                            } else if (touchStatus == TOUCH_HOR_SCROLL) {
+                                scrollUpdate(deltax)
+                            }
 
-                        touchDeltaX = deltax
-                        touchXOld = event.offsetX
-                }).onActionEnd({
-                    event: GestureEvent =>
-                        touchStatus = TOUCH_HOR_SCROLL
-                        onRangeStopScrollChanged()
-                })
+                            touchDeltaX = deltax
+                            touchXOld = event.offsetX
+                        }
+                    )
+                    .onActionEnd(
+                        {
+                            event: GestureEvent =>
+                            touchStatus = TOUCH_HOR_SCROLL
+                            onRangeStopScrollChanged()
+                        }
+                    )
             )
-                .parallelGesture(
-                    SwipeGesture(direction: SwipeDirection.Horizontal).onAction({
-                        event: GestureEvent =>
-                            speed = event.speed
-                            //scrollFling(speed) // flinger效果暂时做不了,因为回调需要范围
-                    })
-                )
+            .parallelGesture(
+                SwipeGesture(direction: SwipeDirection.Horizontal).onAction(
+                    {
+                        event: GestureEvent => speed = event.speed
+                    //scrollFling(speed) // flinger效果暂时做不了,因为回调需要范围
+                    }))
     }
 
     func configUI() {
@@ -263,7 +280,8 @@ public class RangeSeekBarView {
         leftTextPosition = Position(Float64(leftThumbRect[0]), Float64(leftThumbRect[1]))
 
         // TODO: 有一个mRangSeekBarOption是否存在的判断
-        msPxAvg = ((componentMaxWidth - (leftThumbWidth + rightThumbWidth)) * 1000.0) / mRangSeekBarOption.mMaxCountRange
+        msPxAvg = ((componentMaxWidth - (leftThumbWidth + rightThumbWidth)) * 1000.0) / mRangSeekBarOption
+            .mMaxCountRange
         LEFT_RIGHT_PADDING_MAX = ((mRangSeekBarOption.mMaxShootTime * 1.0) / mRangSeekBarOption.mMaxCountRange) * (componentMaxWidth -
             (leftThumbWidth + rightThumbWidth))
         LEFT_RIGHT_PADDING_MIN = ((mRangSeekBarOption.mMinShootTime * 1.0) / mRangSeekBarOption.mMaxCountRange) * (componentMaxWidth -
@@ -286,7 +304,7 @@ public class RangeSeekBarView {
         rightThumbRect = [leftThumbRect[2] + right2LeftDistance, 0.0,
             leftThumbRect[2] + right2LeftDistance + rightThumbWidth, componentMaxHeight]
         rightThumbPosition = Position(Float64(rightThumbRect[0]), Float64(rightThumbRect[1]))
-        rightTextPosition = Position(Float64(rightThumbRect[2])-this.rightTextWidth, Float64(rightThumbRect[1]))
+        rightTextPosition = Position(Float64(rightThumbRect[2]) - this.rightTextWidth, Float64(rightThumbRect[1]))
 
         seekCompWidth = componentMaxWidth
         middenPosition = Position(Float64(leftThumbRect[2]), Float64(leftThumbRect[1]))
@@ -295,8 +313,7 @@ public class RangeSeekBarView {
 
         leftText = showThumbText(Float64(mRangSeekBarOption.mLeftProgressPos))
 
-        rightText = showThumbText(
-            min(mRangSeekBarOption.mRightProgressPos, mRangSeekBarOption.mMaxShootTime * 1000.0))
+        rightText = showThumbText(min(mRangSeekBarOption.mRightProgressPos, mRangSeekBarOption.mMaxShootTime * 1000.0))
     }
 
     func leftThumbUpdate(deltaX: Float64): Unit {
@@ -367,13 +384,15 @@ public class RangeSeekBarView {
     }
 
     func scrollUpdate(deltaX: Float64) {
-    	let deltaPx = -deltaX
+        let deltaPx = -deltaX
         scroller.scrollBy(xOffset: deltaPx.px, yOffset: 0.px)
         onRangeValueChanged()
     }
 
     func onRangeValueChanged(): Unit {
-        let x0: Float64 = scroller.currentOffset().xOffset
+        let x0: Float64 = scroller
+            .currentOffset()
+            .xOffset
         let start: Float64 = x0 + Float64(leftThumbRect[2]) - Float64(leftThumbWidth)
         let end: Float64 = start + Float64(transparentWidth)
 
@@ -386,7 +405,9 @@ public class RangeSeekBarView {
     }
 
     func onRangeStopScrollChanged(): Unit {
-        let x0: Float64 = scroller.currentOffset().xOffset
+        let x0: Float64 = scroller
+            .currentOffset()
+            .xOffset
         let start: Float64 = x0
 
         // 计算开始位置
@@ -402,8 +423,12 @@ public class RangeSeekBarView {
     }
 
     func scrollFling(speed: Float64): Unit {
-        let nowX: Float64 = scroller.currentOffset().xOffset
-        let nowY: Float64 = scroller.currentOffset().yOffset
+        let nowX: Float64 = scroller
+            .currentOffset()
+            .xOffset
+        let nowY: Float64 = scroller
+            .currentOffset()
+            .yOffset
 
         let direction = if (touchDeltaX > 0.0) {
             -1
@@ -421,21 +446,29 @@ public class RangeSeekBarView {
 
     func touchInThumb(event: GestureEvent): Bool {
         if (touchInLeftThumb(event) || touchInRightThumb(event)) {
-          return true
+            return true
         } else {
-          return false
+            return false
         }
     }
 
     func touchInLeftThumb(event: GestureEvent): Bool {
-        let pointX: Float64 = event.fingerList[0].localX
-        let pointY: Float64 = event.fingerList[0].localY
+        let pointX: Float64 = event
+            .fingerList[0]
+            .localX
+        let pointY: Float64 = event
+            .fingerList[0]
+            .localY
         return pointInArea(pointX, pointY, leftThumbRect)
     }
 
     func touchInRightThumb(event: GestureEvent): Bool {
-        let pointX: Float64 = event.fingerList[0].localX
-        let pointY: Float64 = event.fingerList[0].localY
+        let pointX: Float64 = event
+            .fingerList[0]
+            .localX
+        let pointY: Float64 = event
+            .fingerList[0]
+            .localY
         return pointInArea(pointX, pointY, rightThumbRect)
     }
 

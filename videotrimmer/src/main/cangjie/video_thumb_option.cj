@@ -13,15 +13,15 @@ import ohos.state_macro_manage.*
 public class VideoThumbOption {
     @Publish
     var videoThumbs: ObservedArrayList<ThumbContent>
-     @Publish
+    @Publish
     var videoThumbWidth: Float64
 
     public func getVideoThumbs(): ObservedArrayList<ThumbContent> {
-    	return videoThumbs
+        return videoThumbs
     }
 
     public func getVideoThumbWidth(): Float64 {
-    	return videoThumbWidth
+        return videoThumbWidth
     }
 }
 
@@ -35,14 +35,14 @@ public class ThumbContent {
     var pixelMap: Option<PixelMap>
 
     public func getFramePlaceholder(): Option<PixelMap> {
-    	return framePlaceholder
+        return framePlaceholder
     }
 
     public func getFrameBackground(): Color {
-    	return frameBackground
+        return frameBackground
     }
 
     public func getframePixel(): Option<PixelMap> {
-    	return pixelMap
+        return pixelMap
     }
 }

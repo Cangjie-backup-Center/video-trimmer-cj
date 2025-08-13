@@ -182,13 +182,15 @@ public class VideoTrimmerView {
     }
 
     func releasePixelMap() {
-        let arraylist = mVideoThumbOption.videoThumbs.get()
+        let arraylist = mVideoThumbOption
+            .videoThumbs
+            .get()
         for (i in 0..arraylist.size) {
             if (let Some(j) <- arraylist.get(i)) {
-            	if (let Some(k) <- j.pixelMap) {
-            		AppLog.error("release i=${i}")
+                if (let Some(k) <- j.pixelMap) {
+                    AppLog.error("release i=${i}")
                     k.release()
-            	}
+                }
                 if (let Some(k) <- j.framePlaceholder) {
                     AppLog.error("release i2=${i}")
                     k.release()
@@ -202,7 +204,9 @@ public class VideoTrimmerView {
     }
 
     func dealFile(info: FileInfo): Bool {
-        if (info.name.endsWith(".jpg")) {
+        if (info
+            .name
+            .endsWith(".jpg")) {
             remove(info.path, recursive: false)
         }
         return true
@@ -346,7 +350,7 @@ public class VideoTrimmerView {
                             sTime1 = eTime1 - (endTruncationTime - startTruncationTime)
                             eTime1 += 1000.0 // 补偿1s
                             if (sTime1 < 0.0) {
-                            	sTime1 = 0.0
+                                sTime1 = 0.0
                             }
                         } else {
                             sTime1 = startTruncationTime
@@ -477,7 +481,7 @@ public class VideoTrimmerView {
                 VIDEO_MAX_TIME = MAX_COUNT_RANGE
             }
         }
-        
+
         Hilog.error(
             0,
             "",
@@ -490,31 +494,31 @@ public class VideoTrimmerView {
         if (let Some(player) <- avPlayer) {
             func timeUpdataFunction(time: Int32): Unit {
                 launch {
+                    let currentTime: Float64 = Float64(player.currentTime)
 
-                let currentTime: Float64 = Float64(player.currentTime)
+                    if (!isPausePreview) {
+                        mRedProgressBarPos = (currentTime - startTruncationTime) / (endTruncationTime -
+                            startTruncationTime)
+                        if (mRedProgressBarPos <= 0.0) {
+                            mRedProgressBarPos = 0.0
+                        }
+                        if (mRedProgressBarPos > 1.0) {
+                            mRedProgressBarPos = 1.0
+                        }
 
-                if (!isPausePreview) {
-                    mRedProgressBarPos = (currentTime - startTruncationTime) / (endTruncationTime - startTruncationTime)
-                    if (mRedProgressBarPos <= 0.0) {
-                        mRedProgressBarPos = 0.0
+                        mMediaPlayerStatus.isPlaying = true
+                        mMediaPlayerStatus.redLineProgress = mRedProgressBarPos
                     }
-                    if (mRedProgressBarPos > 1.0) {
-                        mRedProgressBarPos = 1.0
+
+                    if (currentTime >= endTruncationTime) {
+                        isPausePreview = true
+                        trimmerPause()
+                        seekTo(Int32(startTruncationTime))
+                        mMediaPlayerStatus.isPlaying = false
+                        mMediaPlayerStatus.redLineProgress = 0.0
                     }
-
-                    mMediaPlayerStatus.isPlaying = true
-                    mMediaPlayerStatus.redLineProgress = mRedProgressBarPos
-                }
-
-                if (currentTime >= endTruncationTime) {
-                    isPausePreview = true
-                    trimmerPause()
-                    seekTo(Int32(startTruncationTime))
-                    mMediaPlayerStatus.isPlaying = false
-                    mMediaPlayerStatus.redLineProgress = 0.0
                 }
             }
-                }
             player.on(AVPlayerCallbackType.TimeUpdate, DoneCallBack(timeUpdataFunction))
         }
     }
@@ -770,8 +774,8 @@ public class VideoTrimmerView {
             let outFilePathjpg = globalContext
                 .getOrThrow()
                 .filesDir + "/" + sjc.toString() + "_" + count.toString() + ".jpg"
-            let executionResult = parser.getFrameAtTime(TimeUtils.msToHHMMSS(Float64(count * 1000)), FrameOption.OPTION_CLOSEST,
-                videoTrimmerOption.srcFilePath, outFilePathjpg)
+            let executionResult = parser.getFrameAtTime(TimeUtils.msToHHMMSS(Float64(count * 1000)),
+                FrameOption.OPTION_CLOSEST, videoTrimmerOption.srcFilePath, outFilePathjpg)
             if (executionResult == 1) {
                 var data: Array<UInt8> = File1.readFrom(outFilePathjpg)
                 let imageSource = createImageSource(data)
@@ -800,17 +804,16 @@ public class VideoTrimmerView {
     }
 
     func updateList(videoThumbs: ObservedArrayList<ThumbContent>): Unit {
-        launch{
+        launch {
             mVideoThumbOption.videoThumbWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
             mVideoThumbOption.videoThumbs = videoThumbs
         }
     }
 
     func updateList2(videoThumbs: ObservedArrayList<ThumbContent>, count: Int64, pixmap: PixelMap): Unit {
-        launch{
+        launch {
             videoThumbs[count].pixelMap = pixmap
             mVideoThumbOption.videoThumbWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
-            mVideoThumbOption.videoThumbs = videoThumbs
         }
     }
 
@@ -840,11 +843,6 @@ public class VideoTrimmerView {
         }
     }
 
-    func getFormatString(res: AppResource, instead: String): Unit {
-        if (let Some(player) <- avPlayer) {
-        }
-    }
-
     public func onRangeSeekBarValuesChanged(minValue: Float64, maxValue: Float64): Unit {
         trimmerPause()
         isPausePreview = true
@@ -871,12 +869,12 @@ public class VideoTrimmerView {
             var reqStartPos = 0
             var startPosTime = Int64(startPos)
             var endPosTime = Int64(endPos)
-            for (i in startPosTime..(endPosTime+1)) {
+            for (i in startPosTime..(endPosTime + 1)) {
                 if (i < videoThumbs.size && videoThumbs[i]
                     .pixelMap
                     .isNone()) {
                     reqStartPos = i
-                        break
+                    break
                 } else {
                     continue
                 }
@@ -886,7 +884,6 @@ public class VideoTrimmerView {
                 let count = 0
                 var parser = MP4Parser()
                 videoTrimmerOption.onStartLoad()
-                updateList(videoThumbs)
                 for (count in 0..Int64(reqCount)) {
                     let sjc = DateTime
                         .now()
@@ -895,7 +892,8 @@ public class VideoTrimmerView {
                     let outFilePathjpg = globalContext
                         .getOrThrow()
                         .filesDir + "/" + sjc.toString() + "_" + count.toString() + ".jpg"
-                    let executionResult = parser.getFrameAtTime(TimeUtils.msToHHMMSS(Float64((reqStartPos + count) * 1000)), FrameOption.OPTION_CLOSEST,
+                    let executionResult = parser.getFrameAtTime(
+                        TimeUtils.msToHHMMSS(Float64((reqStartPos + count) * 1000)), FrameOption.OPTION_CLOSEST,
                         videoTrimmerOption.srcFilePath, outFilePathjpg)
                     if (executionResult == 1) {
                         var data: Array<UInt8> = File1.readFrom(outFilePathjpg)
@@ -924,26 +922,6 @@ public class VideoTrimmerView {
                 }
             }
         }
-    }
-
-    func getTimeToString(time: Int64): String {
-        var timeTemp = time
-        var timeHour = 0
-        var timeMin = 0
-        var timeSec = 0
-        do {
-            if (timeTemp >= 3600) {
-                timeTemp - 3600
-                timeHour++
-            } else if (timeTemp >= 60) {
-                timeTemp - 60
-                timeMin++
-            } else {
-                timeSec = timeTemp
-                timeTemp = 0
-            }
-        } while (timeTemp != 0)
-        return "${timeHour}:${timeMin}:${timeSec}"
     }
 }
 

@@ -13,7 +13,8 @@ import ohos.resource_manager.__GenerateResource__
 @Component
 class VideoThumbListView {
     @Link
-    var thumbOption: VideoThumbOption = VideoThumbOption(videoThumbWidth:0.0,videoThumbs:ObservedArrayList<ThumbContent>())
+    var thumbOption: VideoThumbOption = VideoThumbOption(videoThumbWidth: 0.0,
+        videoThumbs: ObservedArrayList<ThumbContent>())
     @Link
     var scroller: Scroller
 
@@ -24,23 +25,34 @@ class VideoThumbListView {
                     thumbOption.getVideoThumbs(),
                     itemGeneratorFunc: {
                         item: ThumbContent, index: Int64 => ListItem() {
-                            if(item.getframePixel().isSome()){
-                                Image(item.getframePixel().getOrThrow())
-                                .width(thumbOption.getVideoThumbWidth())
-                                .height(100.percent)
-                                .objectFit(ImageFit.Fill)
-                            }else{
+                            if (item
+                                .getframePixel()
+                                .isSome()) {
+                                Image(item
+                                    .getframePixel()
+                                    .getOrThrow())
+                                    .width(thumbOption.getVideoThumbWidth())
+                                    .height(100.percent)
+                                    .objectFit(ImageFit.Fill)
+                            } else {
                                 Image(@r(app.media.startIcon))
-                                .width(thumbOption.getVideoThumbWidth())
-                                .height(100.percent)
-                                .objectFit(ImageFit.ScaleDown)
+                                    .width(thumbOption.getVideoThumbWidth())
+                                    .height(100.percent)
+                                    .objectFit(ImageFit.ScaleDown)
                             }
-                        }.width(thumbOption.videoThumbWidth)
-                         .height(100.percent)
-                         .backgroundColor(item.frameBackground)
+                        }
+                            .width(thumbOption.videoThumbWidth)
+                            .height(100.percent)
+                            .backgroundColor(item.frameBackground)
                     }
                 )
-            }.listDirection(Axis.Horizontal).width(100.percent).height(100.percent).scrollBar(BarState.Off)
-        }.width(100.percent).height(100.percent)
+            }
+                .listDirection(Axis.Horizontal)
+                .width(100.percent)
+                .height(100.percent)
+                .scrollBar(BarState.Off)
+        }
+            .width(100.percent)
+            .height(100.percent)
     }
 }

@@ -13,16 +13,12 @@ public class TimeUtils {
         var hourStr = "${hours.toString()}:"
         if (hours < 10) {
             hourStr = "0${hourStr}"
-        }else{
-            hourStr = hours.toString()
         }
         var minSecTime = Int64(timeMs) % (3600 * 1000)
         var minutes = Int64(floor(Float64(minSecTime) / (60.0 * 1000.0)))
         var minStr = "${minutes.toString()}:"
         if (minutes < 10) {
             minStr = "0${minStr}"
-        }else{
-            minStr = minutes.toString()
         }
         var seconds = Float64(Int64(timeMs) % (60 * 1000))
         seconds = round(seconds)
@@ -30,8 +26,6 @@ public class TimeUtils {
         var secStr = secondsInt.toString()
         if (secondsInt < 10) {
             secStr = "0${secStr}"
-        }else{
-            secStr = secondsInt.toString()
         }
         return "${hourStr}${minStr}${secStr}"
     }
