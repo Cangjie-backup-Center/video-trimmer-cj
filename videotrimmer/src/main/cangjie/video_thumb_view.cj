@@ -13,16 +13,17 @@ import ohos.resource_manager.__GenerateResource__
 @Component
 class VideoThumbListView {
     @Link
-    var thumbOption: VideoThumbOption = VideoThumbOption(videoThumbWidth: 0.0,
-        videoThumbs: ObservedArrayList<ThumbContent>())
+    var width: Float64
+    @Link
+    var listdata: ThumbContentDataSource
     @Link
     var scroller: Scroller
 
     func build() {
         Column() {
             List(space: 0, initialIndex: 0, scroller: scroller) {
-                ForEach(
-                    thumbOption.getVideoThumbs(),
+                LazyForEach(
+                    listdata,
                     itemGeneratorFunc: {
                         item: ThumbContent, index: Int64 => ListItem() {
                             if (item
@@ -31,17 +32,17 @@ class VideoThumbListView {
                                 Image(item
                                     .getframePixel()
                                     .getOrThrow())
-                                    .width(thumbOption.getVideoThumbWidth())
+                                    .width(width)
                                     .height(100.percent)
                                     .objectFit(ImageFit.Fill)
                             } else {
                                 Image(@r(app.media.startIcon))
-                                    .width(thumbOption.getVideoThumbWidth())
+                                    .width(width)
                                     .height(100.percent)
                                     .objectFit(ImageFit.ScaleDown)
                             }
                         }
-                            .width(thumbOption.videoThumbWidth)
+                            .width(width)
                             .height(100.percent)
                             .backgroundColor(item.frameBackground)
                     }
@@ -54,5 +55,40 @@ class VideoThumbListView {
         }
             .width(100.percent)
             .height(100.percent)
+    }
+}
+
+public class ThumbContentDataSource <: IDataSource<ThumbContent> {
+    public ThumbContentDataSource(let data_: ObservedArrayList<ThumbContent>) {}
+    public var listenerOp: Option<DataChangeListener> = None
+    
+    public func totalCount(): Int64 {
+        return data_.size
+    }
+    
+    public func getData(index: Int64): ThumbContent {
+        return data_[index]
+    }
+    
+    public func pushData(val: ThumbContent): Unit{
+        return data_.append(val)
+    }
+    
+    public func onRegisterDataChangeListener(listener: DataChangeListener): Unit {
+        listenerOp = listener
+    }
+    
+    public func onUnregisterDataChangeListener(listerner: DataChangeListener): Unit {
+        listenerOp = None
+    }
+    
+    public func notifyDataChange(index: Int64): Unit {
+        let listener: DataChangeListener = listenerOp.getOrThrow()
+        listener.onDataChange(index)
+    }
+    
+    public func notifyDataAdd(index: Int64): Unit {
+        let listener: DataChangeListener = listenerOp.getOrThrow()
+        listener.onDataAdd(index)
     }
 }

@@ -64,12 +64,10 @@ class VideoPageView {
     protected override func aboutToDisappear(): Unit {
     }
 
-    @State
-    var message: String = "Hello Cangjie"
     func build() {
         Column {
             if (aboutToAppearOver) {
-                VideoTrimmerView(videoTrimmerOption: videoTrimmerOption,globalContext: getGlobalAbilityContext() , videoPlayIcon: videoPlay, videoPauseIcon: videoPause, videoThumbHandleIcon: videoThumbHandle)
+                VideoTrimmerView(videoTrimmerOption: videoTrimmerOption, videoPlayIcon: videoPlay, videoPauseIcon: videoPause, videoThumbHandleIcon: videoThumbHandle)
             } else {
             }
         }.width(100.percent).height(100.percent)
