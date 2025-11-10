@@ -288,6 +288,7 @@ public class VideoTrimmerView {
     func bottomClickContent() {
         Flex(FlexParams(justifyContent: FlexAlign.SpaceBetween, alignItems: ItemAlign.Center)) {
             Text("Cancel")
+                .id("tvcancel")
                 .fontColor(Color.WHITE)
                 .textAlign(TextAlign.Center)
                 .width(80)
@@ -303,7 +304,7 @@ public class VideoTrimmerView {
                 videoPlayIcon
             } else {
                 videoPauseIcon
-            })
+            }).id("ivplay")
                 .width(40)
                 .height(40)
                 .objectFit(ImageFit.Contain)
@@ -323,6 +324,7 @@ public class VideoTrimmerView {
                 )
 
             Text("Finish")
+                .id("tvfinish")
                 .fontColor(Color(0xFF669900))
                 .textAlign(TextAlign.Center)
                 .width(80)
@@ -646,42 +648,6 @@ public class VideoTrimmerView {
         }
     }
 
-    // 设置速度倍数接口
-    func setSpeed(speedValue: MediaPlaybackSpeed): Unit {
-        if (let Some(player) <- avPlayer) {
-            player.setSpeed(speedValue)
-        }
-    }
-
-    // 设置视频缩放
-    func setScaleType(scaleValue: VideoScaleType): Unit {
-        if (let Some(player) <- avPlayer) {
-            player.videoScaleType = scaleValue
-        }
-    }
-
-    // 获取当前播放时间
-    func getCurrentTime(): Int32 {
-        if (let Some(player) <- avPlayer) {
-            return player.currentTime
-        }
-        return 0
-    }
-
-    // 获取当前播放状态函数
-    func getPlayerState(): AVPlayerState {
-        if (let Some(player) <- avPlayer) {
-            return player.state
-        }
-        return AVPlayerState.AVError
-    }
-
-    // 设置loop
-    func setLoop(loopValue: Bool): Unit {
-        if (let Some(player) <- avPlayer) {
-            player.loop = loopValue
-        }
-    }
 
     func runNextFunction(nextFunction: () -> Unit): Unit {
         if (!isLoaded) {

@@ -186,12 +186,14 @@ public class RangeSeekBarView {
                     })
 
                 Image(thumbHandleIcon)
+                    .id("ivleftimage")
                     .objectFit(ImageFit.Fill)
                     .width(leftThumbWidth)
                     .height(100.percent)
                     .position(x: leftThumbPosition.x, y: leftThumbPosition.y)
 
                 Image(thumbHandleIcon)
+                    .id("ivrightimage")
                     .objectFit(ImageFit.Fill)
                     .width(rightThumbWidth)
                     .height(100.percent)

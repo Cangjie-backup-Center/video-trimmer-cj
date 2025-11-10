@@ -47,7 +47,7 @@ class VideoThumbListView {
                             .backgroundColor(item.frameBackground)
                     }
                 )
-            }
+            }.id("lvlist")
                 .listDirection(Axis.Horizontal)
                 .width(100.percent)
                 .height(100.percent)

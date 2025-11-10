@@ -18,6 +18,8 @@ import ohos.resource_manager.*
 import std.convert.*
 import std.collection.HashMap
 import stdx.encoding.json.*
+import std.fs.*
+import ohos.ability.*
 
 
 @Entry
@@ -126,7 +128,7 @@ class EntryView {
                     })
             }.width(100.percent).margin(5).padding(5).justifyContent(FlexAlign.SpaceBetween)
 
-            Button("设置完成，进入视频剪辑界面").width(100.percent).height(40).margin(5).padding(5).onClick({
+            Button("设置完成，进入视频剪辑界面").id("index1").width(100.percent).height(40).margin(5).padding(5).onClick({
                 =>
 
                     var paramMap: HashMap<String, JsonValue> = HashMap<String, JsonValue>()
@@ -140,7 +142,24 @@ class EntryView {
                     Router.push(url: "VideoPageView", params: JsonObject(paramMap).toString())
             })
 
+             Button("加载文件").width(100.percent).id("index2").height(40).margin(5).padding(5).onClick({
+                =>
+                WritemMp4FromRawFile("input.mp4")
+            })
+
         }.width(100.percent).height(100.percent)
+    }
+
+        private func WritemMp4FromRawFile(rawFileName: String):Unit {
+        try {
+            let resourceManager = ResourceManager.getResourceManager(getStageContext(globalAbilityContext.getOrThrow()))
+            let arr: Array<UInt8> = resourceManager.getRawFileContent(rawFileName)
+            //public init(path: String, mode: OpenMode)
+            File.writeTo("/data/storage/el2/base/haps/entry/files/input.mp4",arr)
+            //let inputFile:File = File("/data/storage/el2/base/haps/entry/files/input.mp4",OpenMode.ReadWrite)
+            //Hilog.error(0,"getImageFromRawFile","arrsize=${arr.size}")
+        } catch (e: Exception) {
+        }
     }
 }
 
