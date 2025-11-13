@@ -279,7 +279,6 @@ public class RangeSeekBarView {
         leftThumbPosition = Position(Float64(leftThumbRect[0]), Float64(leftThumbRect[1]))
         leftTextPosition = Position(Float64(leftThumbRect[0]), Float64(leftThumbRect[1]))
 
-        // TODO: 有一个mRangSeekBarOption是否存在的判断
         msPxAvg = ((componentMaxWidth - (leftThumbWidth + rightThumbWidth)) * 1000.0) / mRangSeekBarOption
             .mMaxCountRange
         LEFT_RIGHT_PADDING_MAX = ((mRangSeekBarOption.mMaxShootTime * 1.0) / mRangSeekBarOption.mMaxCountRange) * (componentMaxWidth -
@@ -472,7 +471,7 @@ public class RangeSeekBarView {
         return pointInArea(pointX, pointY, rightThumbRect)
     }
 
-    func pointInArea(x: Float64, y: Float64, area: Array<Float64>): Bool {
+    func pointInArea(x: Float64, _: Float64, area: Array<Float64>): Bool {
         if (area.size == 4) {
             if (x >= area[0] && x <= area[2]) {
                 return true

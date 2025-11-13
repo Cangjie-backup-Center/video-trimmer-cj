@@ -227,7 +227,6 @@ public class VideoTrimmerView {
                     {
                         =>
                         isLoaded = true
-                        //                    waitLoadedInitAVPlayer()
                         onReadNext()
                         onReadNext = {=>}
                     }
@@ -291,7 +290,6 @@ public class VideoTrimmerView {
                 .fontColor(Color.WHITE)
                 .textAlign(TextAlign.Center)
                 .width(80)
-                //                .height(99.percent)
                 .height(40)
                 .onClick({
                     event =>
@@ -326,12 +324,10 @@ public class VideoTrimmerView {
                 .fontColor(Color(0xFF669900))
                 .textAlign(TextAlign.Center)
                 .width(80)
-                //                .height(99.percent)
                 .height(40)
                 .onClick(
                     {
                         event =>
-                        // TODO: 进行裁剪
                         if (isTrimming) {
                             return
                         }
@@ -646,42 +642,6 @@ public class VideoTrimmerView {
         }
     }
 
-    // 设置速度倍数接口
-    func setSpeed(speedValue: MediaPlaybackSpeed): Unit {
-        if (let Some(player) <- avPlayer) {
-            player.setSpeed(speedValue)
-        }
-    }
-
-    // 设置视频缩放
-    func setScaleType(scaleValue: VideoScaleType): Unit {
-        if (let Some(player) <- avPlayer) {
-            player.videoScaleType = scaleValue
-        }
-    }
-
-    // 获取当前播放时间
-    func getCurrentTime(): Int32 {
-        if (let Some(player) <- avPlayer) {
-            return player.currentTime
-        }
-        return 0
-    }
-
-    // 获取当前播放状态函数
-    func getPlayerState(): AVPlayerState {
-        if (let Some(player) <- avPlayer) {
-            return player.state
-        }
-        return AVPlayerState.AVError
-    }
-
-    // 设置loop
-    func setLoop(loopValue: Bool): Unit {
-        if (let Some(player) <- avPlayer) {
-            player.loop = loopValue
-        }
-    }
 
     func runNextFunction(nextFunction: () -> Unit): Unit {
         if (!isLoaded) {
@@ -722,7 +682,7 @@ public class VideoTrimmerView {
 
     func videoPrepared(): Unit {
         if (let Some(player) <- avPlayer) {
-            hintText = "拖动选择要剪辑的${VIDEO_MAX_TIME}s以内片段"
+            hintText = "拖动选择要剪辑的${Int64(VIDEO_MAX_TIME)}s以内片段"
             ratio = Float64(player.width) / Float64(player.height)
             mDuration = Float64(player.duration)
             startTruncationTime = 0.0
@@ -802,9 +762,11 @@ public class VideoTrimmerView {
 
     func updateList2(count: Int64, pixelMap: PixelMap): Unit {
         launch {
-            mListData.data_[count].pixelMap = pixelMap
-            mListData.notifyDataChange(count)
-            mWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
+            if(count >= 0 && count < mListData.data_.size){
+                mListData.data_[count].pixelMap = pixelMap
+                mListData.notifyDataChange(count)
+                mWidth = (mSeekBarWidth - THUMB_WIDTH * 2.0) / MAX_COUNT_RANGE
+            }
         }
     }
 
@@ -959,7 +921,7 @@ class StateChangeCallback <: OnAVPlayerStateChangeHandle {
         completedFunc = method
     }
 
-    public override func invoke(state: AVPlayerState, reason: StateChangeReason): Unit {
+    public override func invoke(state: AVPlayerState, _: StateChangeReason): Unit {
         match (state) {
             case AVPlayerState.Idle => ()
             case AVPlayerState.Initialized => initializedFunc()
@@ -1021,7 +983,7 @@ class VideoSizeChangeCallback <: OnVideoSizeChangeHandler {
 // AVPlayerCallbackType.AudioInterrupt
 class AudioInterruptCallback <: Callback1Argument<InterruptEvent> {
     public init() {}
-    public override func invoke(info: InterruptEvent): Unit {
+    public override func invoke(_: InterruptEvent): Unit {
         Hilog.error(0, "AudioInterruptCallback", "AudioInterruptCallback")
     }
 }

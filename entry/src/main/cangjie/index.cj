@@ -18,6 +18,8 @@ import ohos.resource_manager.*
 import std.convert.*
 import std.collection.HashMap
 import stdx.encoding.json.*
+import std.fs.*
+import ohos.ability.getStageContext
 
 
 @Entry
@@ -128,7 +130,7 @@ class EntryView {
 
             Button("设置完成，进入视频剪辑界面").width(100.percent).height(40).margin(5).padding(5).onClick({
                 =>
-
+                    WritemMp4FromRawFile("input.mp4")
                     var paramMap: HashMap<String, JsonValue> = HashMap<String, JsonValue>()
                     paramMap.add("maxTime", JsonValue.fromStr(maxTime))
                     paramMap.add("minTime", JsonValue.fromStr(minTime))
@@ -142,5 +144,14 @@ class EntryView {
 
         }.width(100.percent).height(100.percent)
     }
+
+         private func WritemMp4FromRawFile(rawFileName: String):Unit {
+            try {
+                let resourceManager = ResourceManager.getResourceManager(getStageContext(globalAbilityContext.getOrThrow()))
+                let arr: Array<UInt8> = resourceManager.getRawFileContent(rawFileName)
+                File.writeTo("/data/storage/el2/base/haps/entry/files/input.mp4",arr)
+            } catch (e: Exception) {
+            }
+        }
 }
 

@@ -75,7 +75,7 @@ public var PAD_LINE_WIDTH: Float64
  * 帧背景色
  * 
  */
-public var frameBackground: Float64
+public var frameBackground: Color
 
 /*
  * 原始视频路径

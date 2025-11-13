@@ -78,17 +78,19 @@ public class ThumbContentDataSource <: IDataSource<ThumbContent> {
         listenerOp = listener
     }
     
-    public func onUnregisterDataChangeListener(listerner: DataChangeListener): Unit {
+    public func onUnregisterDataChangeListener(_: DataChangeListener): Unit {
         listenerOp = None
     }
     
     public func notifyDataChange(index: Int64): Unit {
-        let listener: DataChangeListener = listenerOp.getOrThrow()
-        listener.onDataChange(index)
+        if(let Some(i) <- listenerOp){
+            i.onDataChange(index)
+        }
     }
     
     public func notifyDataAdd(index: Int64): Unit {
-        let listener: DataChangeListener = listenerOp.getOrThrow()
-        listener.onDataAdd(index)
+        if(let Some(i) <- listenerOp){
+           i.onDataAdd(index)
+        }
     }
 }

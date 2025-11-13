@@ -20,8 +20,8 @@ import ohos.prompt_action.PromptAction
 @Component
 class VideoPageView {
     var dialogController: CustomDialogController = CustomDialogController(CustomDialogControllerOptions(builder: MyDialog()))
-    var videoPlay: AppResource = @r(app.media.ic_video_pause_black)
-    var videoPause: AppResource = @r(app.media.ic_video_play_black)
+    var videoPlay: AppResource = @r(app.media.ic_video_play_black)
+    var videoPause: AppResource = @r(app.media.ic_video_pause_black)
     var videoThumbHandle: AppResource = @r(app.media.ic_video_thumb_handle)
 
     // 最大剪辑时长
